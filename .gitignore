@@ -32,3 +32,17 @@ build/
 .DS_Store
 Thumbs.db
 *.Zone.Identifier
+# Spring Boot generated files
+**/target/
+
+# Node generated files
+**/node_modules/
+**/dist/
+
+# Test reports
+**/reports/
+**/coverage/
+
+# Local development files
+*.swp
+*.swo
