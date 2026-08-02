@@ -29,7 +29,7 @@ WORKDIR /app
 RUN useradd --system --create-home spring
 
 # Copy only the executable JAR from the builder stage
-COPY --from=builder /app/target/erp-backend-0.0.1-SNAPSHOT.jar /app/app.jar
+COPY --from=builder /app/target/*.jar /app/app.jar
 
 # Spring Boot application port
 EXPOSE 8080

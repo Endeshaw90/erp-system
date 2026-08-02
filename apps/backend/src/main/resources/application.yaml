@@ -3,9 +3,9 @@ spring:
     name: erp-backend
 
   datasource:
-    url: jdbc:mysql://localhost:3306/erpdb
-    username: erp_saas_user
-    password: Myerpsaas@1990!
+    url: ${DB_URL:jdbc:mysql://localhost:3306/erpdb}
+    username: ${DB_USERNAME:erp_saas_user}
+    password: ${DB_PASSWORD:Myerpsaas@1990!}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
@@ -22,8 +22,7 @@ logging:
 
 # ✅ Add JWT secret + expiration
 jwt:
-  secret: mySuperSecretKey12345
-  expiration: 3600000 # 1 hour in ms
-
+  secret: mySuperSecretKeyForERPSystemAuthentication2026Secure123456
+  expiration: 3600000
 server:
   port: 8080
