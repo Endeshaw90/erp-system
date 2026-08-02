@@ -1,0 +1,33 @@
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: erp-mysql
+    restart: always
+    environment:
+      MYSQL_DATABASE: erpdb
+      MYSQL_USER: erp_saas_user
+      MYSQL_PASSWORD: Myerpsaas@1990!
+      MYSQL_ROOT_PASSWORD: rootpassword
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+
+  backend:
+    image: erp-backend:1.0
+    container_name: erp-backend
+    restart: always
+    depends_on:
+      - mysql
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/erpdb
+      DB_USERNAME: erp_saas_user
+      DB_PASSWORD: Myerpsaas@1990!
+    ports:
+      - "8080:8080"
+
+
+volumes:
+  mysql-data:
