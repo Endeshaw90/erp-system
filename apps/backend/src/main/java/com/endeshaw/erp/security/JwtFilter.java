@@ -41,7 +41,7 @@ public class JwtFilter extends OncePerRequestFilter {
 
 
         // Skip login endpoint
-        if (path.startsWith("/auth")) {
+        if (path.startsWith("/auth") || path.startsWith("/actuator")) {
             filterChain.doFilter(request, response);
             return;
         }

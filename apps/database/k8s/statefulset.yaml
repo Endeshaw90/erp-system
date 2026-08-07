@@ -1,40 +1,69 @@
 apiVersion: apps/v1
 kind: StatefulSet
+
 metadata:
-  name: postgres
+  name: mysql
+  namespace: erp-saas
   labels:
-    app: database
+    app: mysql
+
 spec:
-  serviceName: "postgres"
+
+  serviceName: mysql
+
   replicas: 1
+
   selector:
     matchLabels:
-      app: database
+      app: mysql
+
+
   template:
+
     metadata:
       labels:
-        app: database
+        app: mysql
+
+
     spec:
+
       containers:
-        - name: postgres
-          image: postgres:15
-          ports:
-            - containerPort: 5432
-          env:
-            - name: POSTGRES_DB
-              value: mydb
-            - name: POSTGRES_USER
-              value: myuser
-            - name: POSTGRES_PASSWORD
-              value: mypassword
-          volumeMounts:
-            - name: postgres-storage
-              mountPath: /var/lib/postgresql/data
+
+      - name: mysql
+
+        image: mysql:8.0
+
+        ports:
+        - containerPort: 3306
+
+
+        envFrom:
+        - secretRef:
+            name: mysql-secret
+
+
+        volumeMounts:
+
+        - name: mysql-storage
+          mountPath: /var/lib/mysql
+
+
   volumeClaimTemplates:
-    - metadata:
-        name: postgres-storage
-      spec:
-        accessModes: ["ReadWriteOnce"]
-        resources:
-          requests:
-            storage: 1Gi
+
+  - metadata:
+
+      name: mysql-storage
+
+
+    spec:
+
+      accessModes:
+
+      - ReadWriteOnce
+
+
+      resources:
+
+        requests:
+
+          storage: 5Gi

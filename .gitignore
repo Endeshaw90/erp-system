@@ -46,3 +46,4 @@ Thumbs.db
 # Local development files
 *.swp
 *.swo
+apps/database/k8s/mysql-secret.yaml

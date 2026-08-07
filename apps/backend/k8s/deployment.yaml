@@ -1,23 +1,92 @@
 apiVersion: apps/v1
 kind: Deployment
+
 metadata:
   name: backend-deployment
+  namespace: erp-saas
   labels:
     app: backend
+
 spec:
   replicas: 2
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+
   selector:
     matchLabels:
       app: backend
+
   template:
     metadata:
       labels:
         app: backend
+
     spec:
       containers:
-        - name: backend
-          image: node:18-alpine
-          command: ["node", "server.js"]
-          ports:
-            - containerPort: 3000
+      - name: backend
 
+        image: endeshaw/erp-backend:1.4
+        imagePullPolicy: IfNotPresent
+
+        ports:
+        - containerPort: 8080
+
+
+        env:
+
+        - name: DB_URL
+          value: jdbc:mysql://mysql:3306/erpdb
+
+        - name: DB_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: mysql-secret
+              key: MYSQL_USER
+
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mysql-secret
+              key: MYSQL_PASSWORD
+
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: backend-secret
+              key: JWT_SECRET
+
+
+        # Application health checks
+        readinessProbe:
+          httpGet:
+            path: /actuator/health/readiness
+            port: 8080
+          initialDelaySeconds: 20
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+
+
+        livenessProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: 8080
+          initialDelaySeconds: 40
+          periodSeconds: 20
+          timeoutSeconds: 5
+          failureThreshold: 3
+
+
+        resources:
+
+          requests:
+            cpu: "250m"
+            memory: "512Mi"
+
+          limits:
+            cpu: "1000m"
+            memory: "1Gi"
