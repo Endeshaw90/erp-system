@@ -6,7 +6,6 @@ pipeline {
 
     environment {
         DOCKER_IMAGE = 'endeshaw/erp-backend'
-        IMAGE_TAG = "jenkins-${BUILD_NUMBER}"
     }
 
     stages {
@@ -14,6 +13,18 @@ pipeline {
         stage('Checkout') {
             steps {
                 checkout scm
+
+                script {
+                    env.IMAGE_TAG = sh(
+                        script: 'git rev-parse --short=12 HEAD',
+                        returnStdout: true
+                    ).trim()
+                }
+
+                echo "=========================================="
+                echo "Git Commit: ${env.GIT_COMMIT}"
+                echo "Production Image Tag: ${env.IMAGE_TAG}"
+                echo "=========================================="
             }
         }
 
@@ -21,9 +32,18 @@ pipeline {
             steps {
                 container('maven') {
                     sh '''
+                        set -e
+
                         cd apps/backend
                         chmod +x mvnw
+
+                        echo "=========================================="
+                        echo "Building Spring Boot application"
+                        echo "=========================================="
+
                         ./mvnw clean package -DskipTests
+
+                        echo "Application build successful."
                     '''
                 }
             }
@@ -33,28 +53,26 @@ pipeline {
             steps {
                 container('maven') {
                     sh '''
+                        set -e
+
                         cd apps/backend
+
+                        echo "=========================================="
+                        echo "Running application tests"
+                        echo "=========================================="
+
                         ./mvnw test
+
+                        echo "All application tests passed."
                     '''
                 }
             }
         }
 
-        stage('Docker Build') {
+        stage('Docker Build & Push') {
             steps {
-                container('docker') {
-                    sh '''
-                        docker build \
-                          -t ${DOCKER_IMAGE}:${IMAGE_TAG} \
-                          apps/backend
-                    '''
-                }
-            }
-        }
+                container('kaniko') {
 
-        stage('Docker Push') {
-            steps {
-                container('docker') {
                     withCredentials([
                         usernamePassword(
                             credentialsId: 'dockerhub-credentials',
@@ -62,14 +80,43 @@ pipeline {
                             passwordVariable: 'DOCKER_PASSWORD'
                         )
                     ]) {
+
                         sh '''
-                            echo "$DOCKER_PASSWORD" | docker login \
-                              -u "$DOCKER_USERNAME" \
-                              --password-stdin
+                            set -e
 
-                            docker push ${DOCKER_IMAGE}:${IMAGE_TAG}
+                            echo "=========================================="
+                            echo "Preparing Docker Hub authentication"
+                            echo "=========================================="
 
-                            docker logout
+                            mkdir -p /kaniko/.docker
+
+                            AUTH=$(printf '%s:%s' \
+                                "$DOCKER_USERNAME" \
+                                "$DOCKER_PASSWORD" | base64 -w 0)
+
+                            cat > /kaniko/.docker/config.json <<EOF
+{
+  "auths": {
+    "https://index.docker.io/v1/": {
+      "auth": "$AUTH"
+    }
+  }
+}
+EOF
+
+                            echo "=========================================="
+                            echo "Building production Docker image"
+                            echo "=========================================="
+                            echo "Image: ${DOCKER_IMAGE}:${IMAGE_TAG}"
+
+                            /kaniko/executor \
+                                --context "${WORKSPACE}/apps/backend" \
+                                --dockerfile "${WORKSPACE}/apps/backend/Dockerfile" \
+                                --destination "${DOCKER_IMAGE}:${IMAGE_TAG}"
+
+                            echo "=========================================="
+                            echo "Docker image pushed successfully"
+                            echo "=========================================="
                         '''
                     }
                 }
@@ -78,13 +125,28 @@ pipeline {
 
         stage('Verify') {
             steps {
-                sh '''
-                    echo "================================"
-                    echo "CI Pipeline Successful"
-                    echo "Image: ${DOCKER_IMAGE}:${IMAGE_TAG}"
-                    echo "================================"
-                '''
+                echo "=========================================="
+                echo "PRODUCTION CI PIPELINE SUCCESSFUL"
+                echo "=========================================="
+                echo "Docker Image:"
+                echo "${DOCKER_IMAGE}:${IMAGE_TAG}"
+                echo "=========================================="
             }
+        }
+    }
+
+    post {
+
+        always {
+            echo "Production CI pipeline finished."
+        }
+
+        success {
+            echo "Production image successfully built and pushed."
+        }
+
+        failure {
+            echo "Production CI pipeline failed."
         }
     }
 }
